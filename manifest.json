@@ -1,0 +1,22 @@
+{
+  "id": "miele",
+  "type": "integration",
+  "name": "Miele",
+  "version": "0.1.0",
+  "description": "Miele washing machines: state, program, consumption, detergent levels (read-only)",
+  "icon": "WashingMachine",
+  "repo": "luca95b/sowel-plugin-miele",
+  "author": "luca95b",
+  "sowelVersion": ">=1.90.0",
+  "settings": [
+    { "key": "client_id", "label": "Client ID", "type": "text", "required": true },
+    { "key": "client_secret", "label": "Client secret", "type": "password", "required": true },
+    {
+      "key": "redirect_uri",
+      "label": "Redirect URI",
+      "type": "text",
+      "required": true,
+      "placeholder": "http(s)://<your Sowel address>/api/v1/plugins/miele/oauth/callback"
+    }
+  ]
+}

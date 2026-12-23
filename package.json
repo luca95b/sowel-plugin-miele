@@ -1,0 +1,17 @@
+{
+  "name": "sowel-plugin-miele",
+  "version": "0.1.0",
+  "description": "Sowel plugin: Miele washing machines through the Miele 3rd Party API",
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.5.0",
+    "vitest": "^2.1.9"
+  },
+  "license": "AGPL-3.0"
+}
