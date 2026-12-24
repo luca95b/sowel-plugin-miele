@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DATA } from "./index.js";
 import { dataPoints, detergentLevels, energySince, runState } from "./mapping.js";
 
 const status = (value_raw: number) => ({ status: { value_raw } });
@@ -17,6 +18,11 @@ describe("runState", () => {
     [9999, null],
   ])("maps %i to %s", (code, expected) => {
     expect(runState(status(code))).toBe(expected);
+  });
+
+  it("reads a signalled fault as a failure, whatever the status", () => {
+    expect(runState({ ...status(5), signalFailure: true })).toBe("failure");
+    expect(runState({ ...status(5), signalFailure: false })).toBe("running");
   });
 });
 
@@ -41,12 +47,10 @@ describe("dataPoints", () => {
       state: "running",
       job_phase: "rinse",
       remaining_time: 65,
-      remaining_time_str: "01:05",
       progress: 35,
       program: "Cottons",
       spin_speed: 1400,
-      door_open: false,
-      failure: false,
+      door: "closed",
       cycle_energy: 0.4,
       cycle_water: 12,
     });
@@ -71,8 +75,49 @@ describe("dataPoints", () => {
     expect(dataPoints({ ...status(7), ...idle }).progress).toBe(100);
   });
 
-  it("names an unknown phase `other`", () => {
-    expect(dataPoints({ programPhase: { value_raw: 12345 } }).job_phase).toBe("other");
+  it("names an unknown phase `other`, and an ended program no phase", () => {
+    const phase = (value_raw: number) => dataPoints({ programPhase: { value_raw } }).job_phase;
+    expect(phase(12345)).toBe("other");
+    expect(phase(268)).toBe("none");
+  });
+
+  it("says when the door is open", () => {
+    expect(dataPoints({ signalDoor: true }).door).toBe("open");
+    expect(dataPoints({ signalDoor: null })).toEqual({});
+  });
+});
+
+describe("Sowel's cycle machine contract", () => {
+  // Copied from src/shared/cycle-machine-contract.ts (Sowel 1.102.1).
+  const LISTS: Record<string, string[]> = {
+    appliance_state: ["off", "ready", "running", "paused", "finished", "interrupted", "failure"],
+    cycle_phase:
+      "none pre_wash soak wash rinse rinse_hold drain spin anti_crease steam drying other".split(
+        " ",
+      ),
+    appliance_door: ["open", "closed"],
+  };
+
+  it("declares every category of the contract, once", () => {
+    const categories = DATA.map((d) => d.category).filter((c) => c !== "generic");
+    expect(categories.sort()).toEqual(
+      [
+        ...Object.keys(LISTS),
+        "cycle_progress",
+        "cycle_remaining_time",
+        "cycle_energy",
+        "cycle_water",
+        "energy",
+      ].sort(),
+    );
+  });
+
+  it("publishes only words of the closed lists", () => {
+    for (const [category, list] of Object.entries(LISTS)) {
+      const values = DATA.find((d) => d.category === category)?.enumValues ?? [];
+      expect(values.length).toBeGreaterThan(0);
+      expect(values.filter((v) => !list.includes(v))).toEqual([]);
+    }
   });
 });
 

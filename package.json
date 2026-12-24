@@ -1,6 +1,6 @@
 {
   "name": "sowel-plugin-miele",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Sowel plugin: Miele washing machines through the Miele 3rd Party API",
   "type": "module",
   "main": "dist/index.js",

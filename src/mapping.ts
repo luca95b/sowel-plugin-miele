@@ -1,4 +1,4 @@
-/** Pure functions: what the Miele API reports → the data points Sowel gets (spec 244 of sowel). */
+/** Pure functions: what the Miele API reports → the data points Sowel gets (specs 244 and 246 of sowel). */
 
 /** Miele's "no current value". */
 const NO_VALUE = -32768;
@@ -57,11 +57,13 @@ const STATES: Record<number, string> = {
   148: "ready",
 };
 export const NOT_CONNECTED = 255;
+export const DOOR_VALUES = ["open", "closed"];
 export const STATE_VALUES = [...new Set(Object.values(STATES))];
 
 /** `programPhase` codes of a washing machine. The 11xxx ones come from recent models. */
 const PHASES: Record<string, number[]> = {
-  none: [0, 256, 65535],
+  // 268 and 11012: the program is over, which the state already says.
+  none: [0, 256, 268, 11012, 65535],
   pre_wash: [257, 259],
   soak: [258],
   wash: [260, 11004],
@@ -72,7 +74,6 @@ const PHASES: Record<string, number[]> = {
   anti_crease: [267, 11029],
   steam: [271, 272, 295],
   drying: [280],
-  finished: [268, 11012],
 };
 const PHASE_BY_CODE = new Map(
   Object.entries(PHASES).flatMap(([name, codes]) => codes.map((code) => [code, name] as const)),
@@ -91,6 +92,8 @@ function minutes(value: number[] | null | undefined): number | null {
 }
 
 export function runState(state: MieleState | undefined): string | null {
+  // A fault wins over whatever else the machine says.
+  if (state?.signalFailure) return "failure";
   const code = num(state?.status?.value_raw);
   return code === null ? null : (STATES[code] ?? null);
 }
@@ -114,11 +117,7 @@ export function dataPoints(state: MieleState): DataPoints {
 
   const remaining = minutes(state.remainingTime);
   const elapsed = minutes(state.elapsedTime);
-  if (remaining !== null) {
-    put("remaining_time", remaining);
-    const pad = (n: number): string => String(n).padStart(2, "0");
-    put("remaining_time_str", `${pad(Math.floor(remaining / 60))}:${pad(remaining % 60)}`);
-  }
+  put("remaining_time", remaining);
   if (run === "finished") put("progress", 100);
   else if (remaining !== null && elapsed !== null) {
     const total = elapsed + remaining;
@@ -127,8 +126,7 @@ export function dataPoints(state: MieleState): DataPoints {
 
   put("program", state.ProgramID?.value_localized || null);
   put("spin_speed", num(state.spinningSpeed?.value_raw));
-  put("door_open", state.signalDoor);
-  put("failure", state.signalFailure);
+  if (typeof state.signalDoor === "boolean") put("door", state.signalDoor ? "open" : "closed");
   put("cycle_energy", cycleEnergyKwh(state));
   put("cycle_water", num(state.ecoFeedback?.currentWaterConsumption?.value));
   return out;

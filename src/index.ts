@@ -5,6 +5,7 @@
  */
 
 import {
+  DOOR_VALUES,
   NOT_CONNECTED,
   PHASE_VALUES,
   STATE_VALUES,
@@ -88,20 +89,18 @@ export const SETTINGS: IntegrationSettingDef[] = [
   },
 ];
 
-const DATA: DiscoveredData[] = [
+/** Sowel binds by category (its cycle machine contract, spec 246): what only Miele has is `generic`. */
+export const DATA: DiscoveredData[] = [
   { key: "state", type: "enum", category: "appliance_state", enumValues: STATE_VALUES },
-  { key: "job_phase", type: "enum", category: "generic", enumValues: PHASE_VALUES },
-  { key: "progress", type: "number", category: "generic", unit: "%" },
-  { key: "remaining_time", type: "number", category: "generic", unit: "min" },
-  { key: "remaining_time_str", type: "text", category: "generic" },
+  { key: "job_phase", type: "enum", category: "cycle_phase", enumValues: PHASE_VALUES },
+  { key: "progress", type: "number", category: "cycle_progress", unit: "%" },
+  { key: "remaining_time", type: "number", category: "cycle_remaining_time", unit: "min" },
   { key: "energy", type: "number", category: "energy", unit: "Wh" },
   { key: "program", type: "text", category: "generic" },
   { key: "spin_speed", type: "number", category: "generic", unit: "rpm" },
-  // Not `contact_door`: a zone would count it as an open door.
-  { key: "door_open", type: "boolean", category: "generic" },
-  { key: "failure", type: "boolean", category: "generic" },
-  { key: "cycle_energy", type: "number", category: "generic", unit: "kWh" },
-  { key: "cycle_water", type: "number", category: "generic", unit: "L" },
+  { key: "door", type: "enum", category: "appliance_door", enumValues: DOOR_VALUES },
+  { key: "cycle_energy", type: "number", category: "cycle_energy", unit: "kWh" },
+  { key: "cycle_water", type: "number", category: "cycle_water", unit: "L" },
 ];
 const DETERGENT_DATA: DiscoveredData[] = [
   { key: "detergent_level_1", type: "number", category: "generic", unit: "%" },

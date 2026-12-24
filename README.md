@@ -22,10 +22,19 @@ the internet.
 
 ## What Sowel gets
 
-One device per washing machine: state, phase, program, progress, remaining time, spin speed, door,
-failure, energy and water of the cycle, and the two TwinDos detergent levels when the machine has
-them. Create an **Appliance** equipment on it.
+Needs Sowel 1.102.1 or later.
+
+One device per washing machine: state, phase, progress, remaining time, door, energy and water of
+the cycle, program, spin speed, and the two TwinDos detergent levels when the machine has them.
+Create a **Washing machine** equipment on it. Program, spin speed and detergent levels are listed
+under **Other data**, also when the machine is off.
 
 Changes arrive live. Detergent levels are read every 30 minutes and at the end of each cycle.
 
 Other Miele appliances on the account are ignored.
+
+### From 0.1.0
+
+The door is now `door` (open or closed) instead of `door_open`, `failure` is part of the state, and
+`remaining_time_str` is gone. An existing Appliance equipment keeps working: change its type to
+**Washing machine**, then add the door from the missing data its page offers.
