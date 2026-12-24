@@ -36,5 +36,6 @@ Other Miele appliances on the account are ignored.
 ### From 0.1.0
 
 The door is now `door` (open or closed) instead of `door_open`, `failure` is part of the state, and
-`remaining_time_str` is gone. An existing Appliance equipment keeps working: change its type to
-**Washing machine**, then add the door from the missing data its page offers.
+`remaining_time_str` is gone. An existing Appliance equipment keeps working: add the door from the
+missing data its page offers. Sowel does not let you change its type; to have a **Washing machine**
+instead, create a new equipment on the same device, then delete the old one.
