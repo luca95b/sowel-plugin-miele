@@ -2,7 +2,7 @@
   "id": "miele",
   "type": "integration",
   "name": "Miele",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Miele washing machines: state, program, consumption, detergent levels (read-only)",
   "icon": "WashingMachine",
   "repo": "luca95b/sowel-plugin-miele",

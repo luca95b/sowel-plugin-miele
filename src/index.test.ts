@@ -23,6 +23,8 @@ function cloud() {
     token: () => json({ access_token: "at", refresh_token: "rt2", expires_in: 3600 }),
     devicesStatus: 200,
     tokenCalls: 0,
+    streamCalls: 0,
+    stream: "open" as "open" | "closes" | "fails",
     levelCalls: 0,
     send: (_event: string, _data: unknown): void => {},
   };
@@ -37,6 +39,9 @@ function cloud() {
       return json(state.levels);
     }
     if (url.endsWith("/events")) {
+      state.streamCalls++;
+      if (state.stream === "closes") return new Response("");
+      if (state.stream === "fails") return json({}, 503);
       return new Response(
         new ReadableStream({
           start(controller) {
@@ -162,9 +167,20 @@ describe("Miele plugin", () => {
     await t.plugin.start();
     await settle();
     t.state.send("devices", { [ID]: washer(1) });
-    t.state.send("devices", { [ID]: washer(5, 0.6) });
+    t.state.send("devices", { [ID]: washer(5, 0.2) });
     await settle();
-    expect(t.energy()).toEqual([300, 200, 600]);
+    expect(t.energy()).toEqual([300, 200, 200]);
+  });
+
+  it("does not count the previous cycle again when a new one starts with its total", async () => {
+    const t = await start({}, ({ state }) => {
+      state.devices = { [ID]: washer(5, 0) };
+    });
+    t.state.send("devices", { [ID]: washer(5, 0.9) });
+    t.state.send("devices", { [ID]: washer(1) });
+    for (const kwh of [0.9, 0, 0.3]) t.state.send("devices", { [ID]: washer(5, kwh) });
+    await settle();
+    expect(t.energy()).toEqual([900, 300]);
   });
 
   it("shows the machine offline when Miele says so, without writing data", async () => {
@@ -195,15 +211,31 @@ describe("Miele plugin", () => {
   it("waits, retries, and marks the machine offline while the cloud refuses", async () => {
     const t = await start();
     t.state.devicesStatus = 503;
-    // 120 s of silence closes the stream, then three failed attempts.
-    await vi.advanceTimersByTimeAsync(121_000);
+    // 120 s of silence closes the stream, and the retry 5 s later finds the API down.
+    await vi.advanceTimersByTimeAsync(126_000);
     expect(t.plugin.getStatus()).toBe("disconnected");
-    await vi.advanceTimersByTimeAsync(30_000);
+    await vi.advanceTimersByTimeAsync(25_000);
     expect(t.deviceManager.updateDeviceStatus).toHaveBeenCalledWith("miele", SOURCE, "offline");
     t.state.devicesStatus = 200;
     await vi.advanceTimersByTimeAsync(10_000);
     expect(t.plugin.getStatus()).toBe("connected");
   });
+
+  it.each(["closes", "fails"] as const)(
+    "slows down and keeps the machine online when only the stream %s",
+    async (stream) => {
+      const t = await start({}, ({ state }) => {
+        state.stream = stream;
+      });
+      await vi.advanceTimersByTimeAsync(600_000);
+      // Waits 5, 10, 20, 40, 80, 160, then 300 s: not one call every 5 s.
+      expect(t.state.streamCalls).toBeLessThan(10);
+      expect(t.plugin.getStatus()).toBe("connected");
+      expect(t.plugin.getStatusDetail()).toContain("Live updates");
+      expect(t.deviceManager.updateDeviceStatus).not.toHaveBeenCalled();
+      expect(t.eventBus.emit).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it("never logs the serial number or a token", async () => {
     const t = await start();

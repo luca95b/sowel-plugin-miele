@@ -217,9 +217,12 @@ class MielePlugin {
   private async run(signal: AbortSignal): Promise<void> {
     let failures = 0;
     while (!signal.aborted) {
+      let apiAnswers = false;
+      let heard = false;
       try {
         await this.readAll();
         if (signal.aborted) return;
+        apiAnswers = true;
         this.setStatus(
           "connected",
           this.machines.size === 0 ? "No washing machine was shared with Sowel" : null,
@@ -227,8 +230,10 @@ class MielePlugin {
         void this.readAllLevels();
         await this.client.listen((event) => {
           failures = 0;
+          heard = true;
           this.onEvent(event);
         }, signal);
+        if (!heard) throw new Error("Miele closed the event stream without an event");
       } catch (err) {
         if (signal.aborted) return;
         if (err instanceof AuthError) {
@@ -239,8 +244,13 @@ class MielePlugin {
         }
         failures++;
         this.deps.logger.warn({ err, failures }, "Miele connection lost, retrying");
-        this.setStatus("disconnected", err instanceof Error ? err.message : String(err));
-        if (failures >= OFFLINE_AFTER) this.setAllOffline();
+        if (apiAnswers) {
+          // Only the stream is down: each retry still reads the machines.
+          this.setStatus("connected", "Live updates are unavailable, reading less often");
+        } else {
+          this.setStatus("disconnected", err instanceof Error ? err.message : String(err));
+          if (failures >= OFFLINE_AFTER) this.setAllOffline();
+        }
       }
       await sleep(retryDelay(failures), signal);
     }
@@ -303,8 +313,8 @@ class MielePlugin {
     const key = `cycle_energy.${machine.sourceId}`;
     const stored = this.get(key);
     const previous = stored === undefined ? null : Number(stored);
-    // Switched off and no longer reporting the cycle: the next one counts from zero.
-    const current = cycleEnergyKwh(state) ?? (runState(state) === "off" ? 0 : null);
+    // Kept while the machine is off: a new cycle may start by reporting the previous total.
+    const current = cycleEnergyKwh(state);
     if (current === null) return 0;
     if (current !== previous) this.set(key, String(current));
     return energySince(previous, current);
