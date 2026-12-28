@@ -105,7 +105,7 @@ describe("Sowel's cycle machine contract", () => {
         ...Object.keys(LISTS),
         "cycle_progress",
         "cycle_remaining_time",
-        "cycle_energy",
+        "session_energy",
         "cycle_water",
         "energy",
       ].sort(),

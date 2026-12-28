@@ -133,6 +133,17 @@ describe("Miele plugin", () => {
     });
   });
 
+  it("declares the energy of the cycle as a session's (Sowel spec 271), and keeps its key", async () => {
+    const t = await start();
+    const data = t.deviceManager.upsertFromDiscovery.mock.lastCall?.[2].data;
+    expect(data).toContainEqual({
+      key: "cycle_energy",
+      type: "number",
+      category: "session_energy",
+      unit: "kWh",
+    });
+  });
+
   it("declares the detergent levels when the machine reports them, and reads them at the end", async () => {
     const t = await start();
     const keys = t.deviceManager.upsertFromDiscovery.mock.lastCall?.[2].data.map(

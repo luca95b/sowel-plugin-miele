@@ -99,7 +99,7 @@ export const DATA: DiscoveredData[] = [
   { key: "program", type: "text", category: "generic" },
   { key: "spin_speed", type: "number", category: "generic", unit: "rpm" },
   { key: "door", type: "enum", category: "appliance_door", enumValues: DOOR_VALUES },
-  { key: "cycle_energy", type: "number", category: "cycle_energy", unit: "kWh" },
+  { key: "cycle_energy", type: "number", category: "session_energy", unit: "kWh" },
   { key: "cycle_water", type: "number", category: "cycle_water", unit: "L" },
 ];
 const DETERGENT_DATA: DiscoveredData[] = [

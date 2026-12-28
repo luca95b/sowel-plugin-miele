@@ -7,7 +7,7 @@
   "icon": "WashingMachine",
   "repo": "luca95b/sowel-plugin-miele",
   "author": "luca95b",
-  "sowelVersion": ">=1.102.1",
+  "sowelVersion": ">=1.110.0",
   "settings": [
     {
       "key": "client_id",
